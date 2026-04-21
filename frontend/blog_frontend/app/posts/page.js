@@ -3,34 +3,45 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import PostCard from "@/components/PostCard";
-import { getPosts } from "../../post_service";
+import { getPosts, deletePost } from "../../post_service";
 
 export default function PostsPage() {
   const [posts, setPosts] = useState([]);
+  const [loading, setLoading] = useState(true);
   const router = useRouter();
 
+  // 🔹 Fetch posts
   const fetchData = async () => {
-    const data = await getPosts();
-    setPosts(data);
-  };
-
-  useEffect(() => {
-    const loadData = async () => {
+    try {
       const data = await getPosts();
       setPosts(data);
-    };
+    } catch (error) {
+      console.error("Error loading posts:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    loadData();
+  // 🔹 Load data on mount
+  useEffect(() => {
+    fetchData();
   }, []);
 
+  // 🔹 Delete handler
   const handleDelete = async (post) => {
     const confirmDelete = confirm("Delete this post?");
     if (!confirmDelete) return;
 
-    await deletePost(post.id);
-    fetchData();
+    const success = await deletePost(post.id);
+
+    if (success) {
+      fetchData(); // refresh list
+    } else {
+      alert("Failed to delete post");
+    }
   };
 
+  // 🔹 Edit handler
   const handleEdit = (post) => {
     router.push(`/posts/edit/${post.id}`);
   };
@@ -39,8 +50,18 @@ export default function PostsPage() {
     <div style={{ maxWidth: "800px", margin: "auto" }}>
       <h1>📚 Blog Posts</h1>
 
-      {posts.length === 0 && <p>No posts available</p>}
+      {/* ➕ Add Post */}
+      <button onClick={() => router.push("/posts/create")}>
+        ➕ Add Post
+      </button>
 
+      {/* 🔄 Loading state */}
+      {loading && <p>Loading posts...</p>}
+
+      {/* ❌ Empty state */}
+      {!loading && posts.length === 0 && <p>No posts available</p>}
+
+      {/* 📦 Posts list */}
       {posts.map((post) => (
         <PostCard
           key={post.id}
